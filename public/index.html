@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121016">
+<title>Nhạc Của Tôi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="auth" hidden>
+  <form id="authForm">
+    <h1>🎵 Nhạc Của Tôi</h1>
+    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="current-password" minlength="6" required>
+    <button class="primary">Đăng nhập</button>
+    <button type="button" id="signup">Tạo tài khoản</button>
+    <button type="button" id="forgot" class="link">Quên mật khẩu?</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <nav>
+    <h2>🎵 Nhạc</h2>
+    <button data-view="all">Thư viện</button>
+    <button data-view="fav">Yêu thích</button>
+    <button data-view="recent">Nghe gần đây</button>
+    <button data-view="top">Nghe nhiều</button>
+    <button data-view="queue">Hàng đợi</button>
+    <div id="playlists"></div>
+    <button id="newPlaylist">＋ Playlist mới</button>
+    <div class="bottom">
+      <small id="usage"></small>
+      <button id="logout">Đăng xuất</button>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <input id="search" type="search" placeholder="Tìm bài hát, ca sĩ, album">
+      <select id="sort" aria-label="Sắp xếp">
+        <option value="new">Mới nhất</option>
+        <option value="title">Tên bài</option>
+        <option value="artist">Ca sĩ</option>
+        <option value="album">Album</option>
+      </select>
+      <label class="primary btn">Tải nhạc lên<input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden></label>
+    </header>
+    <div class="titlebar">
+      <h1 id="viewTitle"></h1>
+      <span>
+        <button id="playAll">▶ Phát tất cả</button>
+        <button id="renamePlaylist">Đổi tên</button>
+        <button id="deletePlaylist">Xóa playlist</button>
+      </span>
+    </div>
+    <ul id="list"></ul>
+  </main>
+
+  <footer>
+    <div class="now"><img id="cover" alt="" src="icon.svg"><div><b id="nowTitle">Chưa phát bài nào</b><small id="nowArtist"></small></div></div>
+    <div class="controls">
+      <button id="shuffle" title="Trộn bài">🔀</button>
+      <button id="prev" title="Bài trước">⏮</button>
+      <button id="play" class="primary" title="Phát/Dừng">▶</button>
+      <button id="next" title="Bài sau">⏭</button>
+      <button id="repeat" title="Lặp lại">🔁</button>
+    </div>
+    <div class="seek"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Tua"><span id="dur">0:00</span></div>
+    <div class="extra">
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Âm lượng">
+      <select id="speed" aria-label="Tốc độ"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select>
+      <select id="sleep" aria-label="Hẹn giờ tắt"><option value="0">⏲ Tắt hẹn giờ</option><option value="15">15 phút</option><option value="30">30 phút</option><option value="60">60 phút</option></select>
+    </div>
+  </footer>
+</div>
+
+<dialog id="menu"><div id="menuBody"></div><form method="dialog"><button>Đóng</button></form></dialog>
+<input id="coverFile" type="file" accept="image/*" hidden>
+<div id="toast" role="status" hidden></div>
+<audio id="audio" preload="metadata"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "nhac-cua-toi",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "node build.js", "start": "npx --yes serve public" }
+}

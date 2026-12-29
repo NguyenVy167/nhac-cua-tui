@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: nhac-cua-toi
+    runtime: static
+    buildCommand: npm run build
+    staticPublishPath: ./public
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
