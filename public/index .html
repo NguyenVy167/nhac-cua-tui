@@ -18,6 +18,7 @@
     <button class="primary">Đăng nhập</button>
     <button type="button" id="signup">Tạo tài khoản</button>
     <button type="button" id="forgot" class="link">Quên mật khẩu?</button>
+    <button type="button" id="guest" class="link">← Nghe nhạc không cần đăng nhập</button>
   </form>
 </section>
 
@@ -25,15 +26,16 @@
   <nav>
     <h2>🎵 Nhạc</h2>
     <button data-view="all">Thư viện</button>
-    <button data-view="fav">Yêu thích</button>
-    <button data-view="recent">Nghe gần đây</button>
-    <button data-view="top">Nghe nhiều</button>
+    <button data-view="fav" data-member>Yêu thích</button>
+    <button data-view="recent" data-member>Nghe gần đây</button>
+    <button data-view="top" data-member>Nghe nhiều</button>
     <button data-view="queue">Hàng đợi</button>
     <div id="playlists"></div>
-    <button id="newPlaylist">＋ Playlist mới</button>
+    <button id="newPlaylist" data-member>＋ Playlist mới</button>
     <div class="bottom">
       <small id="usage"></small>
-      <button id="logout">Đăng xuất</button>
+      <button id="login" class="primary">Đăng nhập</button>
+      <button id="logout" data-member>Đăng xuất</button>
     </div>
   </nav>
 
@@ -46,7 +48,7 @@
         <option value="artist">Ca sĩ</option>
         <option value="album">Album</option>
       </select>
-      <label class="primary btn">Tải nhạc lên<input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden></label>
+      <label class="primary btn" data-member>Tải nhạc lên<input id="files" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden></label>
     </header>
     <div class="titlebar">
       <h1 id="viewTitle"></h1>

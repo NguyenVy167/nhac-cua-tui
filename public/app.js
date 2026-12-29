@@ -24,6 +24,7 @@ async function run(promise) {
   return data;
 }
 const fmt = (s) => (Number.isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00');
+const mine = (s) => !!user && s.user_id === user.id;
 const current = () => songs.find((s) => s.id === queue[index]);
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -41,8 +42,9 @@ async function fetchAll(table, order) {
   }
 }
 async function load() {
+  // Khách chỉ đọc được bảng songs; playlist là riêng của người đăng nhập
   [songs, playlists, links] = await Promise.all([
-    fetchAll('songs', 'created_at'), fetchAll('playlists', 'created_at'), fetchAll('playlist_songs', 'added_at'),
+    fetchAll('songs', 'created_at'), user ? fetchAll('playlists', 'created_at') : [], user ? fetchAll('playlist_songs', 'added_at') : [],
   ]);
   render();
 }
@@ -50,9 +52,9 @@ async function load() {
 /* ---------- Giao diện ---------- */
 function visibleSongs() {
   let list;
-  if (view === 'fav') list = songs.filter((s) => s.favorite);
-  else if (view === 'recent') list = songs.filter((s) => s.last_played).sort((a, b) => b.last_played.localeCompare(a.last_played));
-  else if (view === 'top') list = songs.filter((s) => s.plays > 0).sort((a, b) => b.plays - a.plays);
+  if (view === 'fav') list = songs.filter((s) => mine(s) && s.favorite);
+  else if (view === 'recent') list = songs.filter((s) => mine(s) && s.last_played).sort((a, b) => b.last_played.localeCompare(a.last_played));
+  else if (view === 'top') list = songs.filter((s) => mine(s) && s.plays > 0).sort((a, b) => b.plays - a.plays);
   else if (view === 'queue') list = queue.map((id) => songs.find((s) => s.id === id)).filter(Boolean);
   else if (view === 'all') list = [...songs];
   else list = links.filter((l) => l.playlist_id === view).map((l) => songs.find((s) => s.id === l.song_id)).filter(Boolean);
@@ -85,13 +87,13 @@ function render() {
       el('b', { textContent: s.title }),
       el('small', { textContent: [s.artist, s.album, fmt(s.duration)].filter(Boolean).join(' · ') }));
     return el('li', { className: s.id === nowId ? 'playing' : '' }, info,
-      el('button', { textContent: s.favorite ? '❤️' : '🤍', title: 'Yêu thích', onclick: () => toggleFavorite(s) }),
+      ...(mine(s) ? [el('button', { textContent: s.favorite ? '❤️' : '🤍', title: 'Yêu thích', onclick: () => toggleFavorite(s) })] : []),
       el('button', { textContent: '⋯', title: 'Tùy chọn', onclick: () => openMenu(s) }));
   }));
-  if (!list.length) $('list').append(el('li', { textContent: 'Chưa có bài hát. Bấm "Tải nhạc lên" hoặc kéo thả file vào đây.' }));
+  if (!list.length) $('list').append(el('li', { textContent: user ? 'Chưa có bài hát. Bấm "Tải nhạc lên" hoặc kéo thả file vào đây.' : 'Chưa có bài hát.' }));
 
-  const used = songs.reduce((n, s) => n + Number(s.size), 0) / 1048576;
-  $('usage').textContent = `${songs.length} bài · ${used.toFixed(0)} MB / 1024 MB`;
+  const used = songs.filter(mine).reduce((n, s) => n + Number(s.size), 0) / 1048576;
+  $('usage').textContent = user ? `Của bạn: ${songs.filter(mine).length} bài · ${used.toFixed(0)} MB / 1024 MB` : '';
 }
 
 /* ---------- Trình phát ---------- */
@@ -154,7 +156,7 @@ audio.ontimeupdate = () => {
   if (audio.duration) $('seek').value = (audio.currentTime / audio.duration) * 1000;
   // Tính 1 lượt nghe khi qua nửa bài hoặc 30 giây
   const song = current();
-  if (!counted && song && audio.currentTime > Math.min(30, audio.duration / 2)) {
+  if (!counted && song && mine(song) && audio.currentTime > Math.min(30, audio.duration / 2)) {
     counted = true;
     song.plays += 1;
     song.last_played = new Date().toISOString();
@@ -231,6 +233,14 @@ function openMenu(song) {
       await load();
       toast('Đã thêm vào playlist');
     })),
+    item('Tải về máy', async () => {
+      const fileName = `${song.title}.${song.path.split('.').pop()}`;
+      const { signedUrl } = await run(db.storage.from('music').createSignedUrl(song.path, 60, { download: fileName }));
+      location.href = signedUrl;
+    }),
+  ];
+  if (mine(song)) {
+    items.push(
     item('Sửa thông tin', async () => {
       const title = prompt('Tên bài', song.title);
       if (title === null) return;
@@ -254,19 +264,15 @@ function openMenu(song) {
       };
       $('coverFile').click();
     }),
-    item('Tải về máy', async () => {
-      const fileName = `${song.title}.${song.path.split('.').pop()}`;
-      const { signedUrl } = await run(db.storage.from('music').createSignedUrl(song.path, 60, { download: fileName }));
-      location.href = signedUrl;
-    }),
-  ];
+    );
+  }
   if (playlists.some((p) => p.id === view)) {
     items.push(item('Bỏ khỏi playlist này', async () => {
       await run(db.from('playlist_songs').delete().eq('playlist_id', view).eq('song_id', song.id));
       await load();
     }));
   }
-  items.push(item('🗑 Xóa bài hát', async () => {
+  if (mine(song)) items.push(item('🗑 Xóa bài hát', async () => {
     if (!confirm(`Xóa vĩnh viễn "${song.title}"?`)) return;
     await run(db.storage.from('music').remove([song.path, song.cover_path].filter(Boolean)));
     await run(db.from('songs').delete().eq('id', song.id));
@@ -301,6 +307,8 @@ function bind() {
     await run(db.auth.resetPasswordForEmail(email, { redirectTo: location.origin }));
     toast('Đã gửi email đặt lại mật khẩu');
   };
+  $('login').onclick = () => { $('auth').hidden = false; $('app').hidden = true; };
+  $('guest').onclick = () => { $('auth').hidden = true; $('app').hidden = false; };
   $('logout').onclick = () => run(db.auth.signOut());
 
   document.querySelector('nav').onclick = (e) => {
@@ -358,7 +366,7 @@ function bind() {
     toast(`Sẽ dừng sau ${minutes} phút`);
   };
   document.onkeydown = (e) => {
-    if (!user || $('menu').open || e.target.closest('input,select,button,textarea')) return;
+    if ($('app').hidden || $('menu').open || e.target.closest('input,select,button,textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     if (e.code === 'ArrowRight') seekBy(10);
     if (e.code === 'ArrowLeft') seekBy(-10);
@@ -376,15 +384,22 @@ function start() {
   }
   db = window.supabase.createClient(cfg.url, cfg.key);
   bind();
+  let loadedFor; // undefined = chưa tải lần nào, null = khách
   db.auth.onAuthStateChange((event, session) => {
     // setTimeout: không gọi Supabase trực tiếp bên trong callback này
     setTimeout(async () => {
-      const previous = user?.id;
       user = session?.user || null;
-      $('auth').hidden = !!user;
-      $('app').hidden = !user;
-      if (!user) { audio.pause(); audio.removeAttribute('src'); songs = []; playlists = []; links = []; queue = []; index = -1; view = 'all'; return; }
-      if (user.id !== previous) await load();
+      const id = user?.id || null;
+      if (id !== loadedFor) {
+        if (loadedFor) { audio.pause(); audio.removeAttribute('src'); queue = []; index = -1; $('nowTitle').textContent = 'Chưa phát bài nào'; $('nowArtist').textContent = ''; $('cover').src = 'icon.svg'; }
+        loadedFor = id;
+        view = 'all';
+        $('auth').hidden = true;
+        $('app').hidden = false;
+        document.querySelectorAll('[data-member]').forEach((n) => (n.hidden = !user));
+        $('login').hidden = !!user;
+        await load();
+      }
       if (event === 'PASSWORD_RECOVERY') {
         const password = prompt('Nhập mật khẩu mới (ít nhất 6 ký tự)');
         if (password) { await run(db.auth.updateUser({ password })); toast('Đã đổi mật khẩu'); }
